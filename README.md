@@ -1,54 +1,31 @@
-# Diário de Bordo — PWA
+# Diário de Bordo • análise de performance
 
-Aplicação de registro de atividades diárias em HTML, CSS e JavaScript puro. Crie, liste e remova entradas com título, descrição e data; os dados ficam no `localStorage` do navegador. Sem dependências externas, backend ou banco de dados.
+PWA para registrar atividades por título, descrição e data. Os registros ficam no navegador e o service worker permite consultar e remover entradas offline.
 
-## Executar localmente
+## Comparação
 
-Na pasta do projeto, com Python instalado:
+Lighthouse 12.8.2, perfil móvel padrão, Chromium 138, servidor HTTP local, navegação inicial com armazenamento limpo e diário vazio. Uma execução por versão. Os tempos são simulados e sujeitos a variação.
 
-```powershell
-python -m http.server 8000
-```
+| Métrica | Antes | Depois |
+|---|---:|---:|
+| Performance / 100 | 100 | 100 |
+| FCP (ms) | 758 | 802 |
+| LCP (ms) | 908 | 802 |
+| Transferência total (bytes) | 13221 | 11006 |
+| CLS | 0.0018 | 0 |
 
-Acesse http://localhost:8000/ no Chrome ou Edge. Não abra o HTML por `file://`: o service worker exige um contexto seguro (HTTPS ou localhost).
+![Lighthouse antes](relatorios/antes.png)
 
-## Arquitetura
+![Lighthouse depois](relatorios/depois.png)
 
-- `index.html`: estrutura semântica e formulário.
-- `style.css`: interface responsiva.
-- `script.js`: operações de criação, listagem, remoção, persistência e instalação.
-- `manifest.json`: metadados, escopo, modo standalone e ícones.
-- `service-worker.js`: precache do app shell, estratégia cache-first e limpeza de versões anteriores do cache do próprio app.
-- `icons/`: imagens PNG de 192×192 e 512×512.
+## Diagnóstico e mudanças
 
-O enunciado exige criar, listar e remover; edição não foi incluída. Os registros não são sincronizados entre dispositivos e podem ser perdidos se os dados do navegador forem limpos. Não use o diário para armazenar informações confidenciais: o localStorage não oferece criptografia própria. A primeira visita deve ocorrer online para preencher o cache. Em cada publicação que alterar recursos essenciais, incremente `VERSION` em `service-worker.js` para atualizar o app shell. O cache de arquivos e o localStorage são independentes.
+O CSS já era compacto, mas sua requisição separada bloqueava a primeira pintura. O build incorpora os estilos no HTML e minifica HTML, CSS e os dois scripts. O JavaScript da página passou de 5.098 para 4.056 bytes aproximadamente. O ícone de interface, exibido com 40 ou 56 pixels, passou de um PNG de 192 pixels (947 bytes) para WebP de 112 pixels (176 bytes). A imagem secundária usa carregamento preguiçoso. Os PNGs do manifesto atendem à instalação. O precache agora armazena o documento inicial uma única vez. A aplicação usa APIs nativas, sem bibliotecas em tempo de execução.
 
-## Validação no Chrome
+O ganho verificável é a redução dos bytes e a eliminação de uma requisição bloqueante. As mudanças foram medidas em conjunto, por isso o teste não atribui uma fração do tempo a cada técnica.
 
-1. Abra a aplicação online e aguarde a mensagem de disponibilidade offline.
-2. Registre uma entrada. Recarregue a página e confirme que ela continua lá.
-3. Pressione F12 → Application → Manifest; confira os dados e os ícones.
-4. Em Application → Service Workers, confirme que o worker está ativado e controla a página. Se necessário, recarregue uma vez.
-5. Em Network, selecione Offline, recarregue a página e teste criação, remoção e nova recarga. Volte para Online.
-6. Em Application → Local Storage, inspecione os registros. Em Cache Storage, inspecione o app shell.
-7. Clique em Instalar app quando o navegador disponibilizar o botão, ou use o menu de instalação do Chrome/Edge. O evento beforeinstallprompt depende do suporte e critérios do navegador. Em iOS, use o menu Compartilhar → Adicionar à Tela de Início, quando disponível.
-8. Teste no modo de dispositivos móveis e rode o Lighthouse para desempenho, acessibilidade e boas práticas. A categoria PWA foi removida das versões atuais do Lighthouse; use Application e os testes offline para validar PWA.
+## Execução e reprodução
 
-Referência oficial: https://developer.chrome.com/blog/update-install-criteria
+Na raiz, execute `python -m http.server 8000` e abra `http://localhost:8000`. Para editar, use os arquivos em `src/`, execute `npm ci` e `npm run build`. A raiz já contém a versão pronta. Para repetir a auditoria, sirva o ZIP original e esta versão separadamente, limpe os dados do site e use Lighthouse em modo Navigation, Mobile, Performance nas duas medições.
 
-## Publicar no GitHub
-
-Crie no GitHub um repositório público vazio chamado `diario-de-bordo-pwa` (sem README inicial). Execute na pasta deste projeto, substituindo `SEU_USUARIO`:
-
-```powershell
-git init
-git add .
-git commit -m "feat: implement offline-first diary PWA"
-git branch -M main
-git remote add origin https://github.com/SEU_USUARIO/diario-de-bordo-pwa.git
-git push -u origin main
-```
-
-Para hospedar: Settings → Pages → Build and deployment → Deploy from a branch → main → / (root) → Save. Use HTTPS. Os caminhos relativos permitem publicar em um subdiretório do GitHub Pages.
-
-Entregue o endereço do repositório público conforme as instruções da plataforma.
+Validação funcional no Chromium: criação de entrada, persistência após recarregamento offline e remoção offline.
