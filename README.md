@@ -1,31 +1,79 @@
-# Diário de Bordo • análise de performance
+# Diário de Bordo · PWA offline
 
-PWA para registrar atividades por título, descrição e data. Os registros ficam no navegador e o service worker permite consultar e remover entradas offline.
+Aplicativo web progressivo (PWA) para registrar atividades do dia com título, descrição e data. Os registros ficam no navegador e o app continua funcionando sem internet.
 
-## Comparação
+**No ar:** https://ilucasoliveira.github.io/diario-de-bordo-pwa/
 
-Lighthouse 12.8.2, perfil móvel padrão, Chromium 138, servidor HTTP local, navegação inicial com armazenamento limpo e diário vazio. Uma execução por versão. Os tempos são simulados e sujeitos a variação.
+Exercício do curso da EBAC sobre PWA e performance.
+
+## Funcionalidades
+
+- Criar e remover entradas do diário.
+- Dados salvos no `localStorage`, sem servidor.
+- Service worker com cache: o app abre, lista e remove entradas offline.
+- Instalável no celular e no computador pelo `manifest.json`.
+- Indicador de status online ou offline.
+
+## Otimização de performance
+
+Medi a versão inicial e a otimizada com o Lighthouse (perfil móvel, uma execução por versão).
 
 | Métrica | Antes | Depois |
 |---|---:|---:|
-| Performance / 100 | 100 | 100 |
+| Performance | 100 | 100 |
 | FCP (ms) | 758 | 802 |
 | LCP (ms) | 908 | 802 |
-| Transferência total (bytes) | 13221 | 11006 |
-| CLS | 0.0018 | 0 |
+| Transferência total (bytes) | 13.221 | 11.006 |
+| CLS | 0,0018 | 0 |
 
-![Lighthouse antes](relatorios/antes.png)
+O que mudou:
 
-![Lighthouse depois](relatorios/depois.png)
+- O CSS passou a ser incorporado no HTML, o que tira uma requisição que bloqueava a primeira pintura.
+- HTML, CSS e os scripts são minificados no build.
+- O ícone da interface trocou um PNG de 947 bytes por um WebP de 176 bytes.
+- A imagem secundária usa carregamento preguiçoso (`loading="lazy"`).
+- O precache guarda o documento inicial uma única vez.
 
-## Diagnóstico e mudanças
+Os relatórios completos estão em [`relatorios/`](relatorios/).
 
-O CSS já era compacto, mas sua requisição separada bloqueava a primeira pintura. O build incorpora os estilos no HTML e minifica HTML, CSS e os dois scripts. O JavaScript da página passou de 5.098 para 4.056 bytes aproximadamente. O ícone de interface, exibido com 40 ou 56 pixels, passou de um PNG de 192 pixels (947 bytes) para WebP de 112 pixels (176 bytes). A imagem secundária usa carregamento preguiçoso. Os PNGs do manifesto atendem à instalação. O precache agora armazena o documento inicial uma única vez. A aplicação usa APIs nativas, sem bibliotecas em tempo de execução.
+## Tecnologias
 
-O ganho verificável é a redução dos bytes e a eliminação de uma requisição bloqueante. As mudanças foram medidas em conjunto, por isso o teste não atribui uma fração do tempo a cada técnica.
+- HTML, CSS e JavaScript, sem framework
+- Service Worker, Cache API e Web App Manifest
+- Build com `html-minifier-terser` e `terser`
 
-## Execução e reprodução
+## Como rodar
 
-Na raiz, execute `python -m http.server 8000` e abra `http://localhost:8000`. Para editar, use os arquivos em `src/`, execute `npm ci` e `npm run build`. A raiz já contém a versão pronta. Para repetir a auditoria, sirva o ZIP original e esta versão separadamente, limpe os dados do site e use Lighthouse em modo Navigation, Mobile, Performance nas duas medições.
+A raiz do repositório já tem a versão pronta. Sirva a pasta com qualquer servidor estático, por exemplo:
 
-Validação funcional no Chromium: criação de entrada, persistência após recarregamento offline e remoção offline.
+```bash
+python -m http.server 8000
+```
+
+Abra http://localhost:8000. O service worker só funciona em `localhost` ou HTTPS.
+
+Para editar, altere os arquivos em `src/` e gere a versão final:
+
+```bash
+npm ci
+npm run build
+```
+
+## Estrutura
+
+```text
+src/                # código-fonte editável
+index.html          # versão gerada pelo build
+script.js
+service-worker.js
+manifest.json
+icons/              # ícones do PWA
+relatorios/         # capturas do Lighthouse antes e depois
+build.cjs           # script de minificação
+```
+
+## Autor
+
+Feito por **Lucas de Oliveira**, desenvolvedor back-end Python.
+
+[ilucasoliveira.dev](https://ilucasoliveira.dev) · [LinkedIn](https://www.linkedin.com/in/ilucasoliveira/) · [GitHub](https://github.com/ilucasoliveira)
